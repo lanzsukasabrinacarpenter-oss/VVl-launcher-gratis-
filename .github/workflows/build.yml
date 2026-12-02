@@ -1,0 +1,31 @@
+name: Build VVL Launcher
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ekstrak proyek
+        run: |
+          unzip -q vvl-project*.zip -d proj
+          cd proj && D=$(dirname "$(find . -name gradlew | head -1)") && echo "DIR=$PWD/$D" >> $GITHUB_ENV
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Bangun APK
+        run: cd "$DIR" && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - name: Siapkan APK
+        run: cp "$DIR"/app/build/outputs/apk/debug/app-debug.apk VVL-Launcher.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VVL-Launcher-APK
+          path: VVL-Launcher.apk
+      - name: Rilis
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create v${{ github.run_number }} VVL-Launcher.apk --title "VVL Launcher v${{ github.run_number }}" --notes "APK siap pasang"
